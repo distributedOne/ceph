@@ -11,7 +11,18 @@ try:
     from importlib.metadata import entry_points
 
     def get_entry_points(group: str):  # type: ignore
-        return entry_points().get(group, [])  # type: ignore
+        # In Python 3.10+, entry_points() returns SelectableGroups
+        # which can be called with group parameter or selected via attribute
+        eps = entry_points()
+        if hasattr(eps, 'select'):
+            # Python 3.10+
+            return eps.select(group=group)
+        elif hasattr(eps, 'get'):
+            # Python 3.9
+            return eps.get(group, [])  # type: ignore
+        else:
+            # Python 3.12+ - entry_points can be called with group parameter
+            return entry_points(group=group)
 except ImportError:
     from pkg_resources import iter_entry_points as entry_points  # type: ignore
 
