@@ -78,6 +78,13 @@ override_dh_auto_install:
 
 	install -m 644 -D monitoring/ceph-mixin/prometheus_alerts.yml $(DESTDIR)/etc/prometheus/ceph/ceph_default_alerts.yml
 
+	# Create compatibility symlink for systemd units on Ubuntu 24.04+
+	# where cmake installs to usr/lib/systemd but .install files expect lib/systemd
+	if [ -d $(DESTDIR)/usr/lib/systemd ] && [ ! -d $(DESTDIR)/lib/systemd ]; then \
+		mkdir -p $(DESTDIR)/lib; \
+		ln -sf ../usr/lib/systemd $(DESTDIR)/lib/systemd; \
+	fi
+
 # doc/changelog is a directory, which confuses dh_installchangelogs
 override_dh_installchangelogs:
 	dh_installchangelogs --exclude doc/changelog
