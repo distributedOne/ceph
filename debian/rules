@@ -57,10 +57,13 @@ py3_overrides_packages := $(basename $(notdir $(wildcard debian/*.requires)))
 # for python3 applications, the package name is used as it is
 py3_packages := cephfs-shell cephfs-top cephadm
 
-# Use Ubuntu 24.04+ specific py3dist-overrides if available
+# Use Ubuntu 24.04+ specific overrides if available
 ifeq ($(DEB_DISTRIBUTION),noble)
     ifneq (,$(wildcard debian/py3dist-overrides.noble))
         $(shell cp debian/py3dist-overrides.noble debian/py3dist-overrides)
+    endif
+    ifneq (,$(wildcard debian/control.noble))
+        $(shell cp debian/control.noble debian/control)
     endif
 endif
 
