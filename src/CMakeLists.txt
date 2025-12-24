@@ -179,9 +179,29 @@ if(CMAKE_CXX_COMPILER_ID STREQUAL GNU)
   CHECK_C_COMPILER_FLAG("-U_FORTIFY_SOURCE -D_FORTIFY_SOURCE=2" HAS_FORTIFY_SOURCE)
   if(NOT CMAKE_BUILD_TYPE STREQUAL Debug)
     if(HAS_FORTIFY_SOURCE)
-      add_definitions(
-        -U_FORTIFY_SOURCE
-        -D_FORTIFY_SOURCE=2)
+      # Detect Ubuntu 24.04+ which uses _FORTIFY_SOURCE=3 by default
+      set(SKIP_FORTIFY_OVERRIDE FALSE)
+      if(EXISTS "/etc/os-release")
+        file(STRINGS "/etc/os-release" OS_RELEASE_CONTENTS)
+        foreach(LINE ${OS_RELEASE_CONTENTS})
+          if(LINE MATCHES "^ID=ubuntu")
+            set(IS_UBUNTU TRUE)
+          endif()
+          if(LINE MATCHES "^VERSION_ID=\"?([0-9]+)\\.([0-9]+)\"?")
+            set(UBUNTU_VERSION_MAJOR ${CMAKE_MATCH_1})
+          endif()
+        endforeach()
+        if(IS_UBUNTU AND UBUNTU_VERSION_MAJOR AND UBUNTU_VERSION_MAJOR GREATER_EQUAL 24)
+          set(SKIP_FORTIFY_OVERRIDE TRUE)
+          message(STATUS "Detected Ubuntu ${UBUNTU_VERSION_MAJOR}.x - using system _FORTIFY_SOURCE default")
+        endif()
+      endif()
+      
+      if(NOT SKIP_FORTIFY_OVERRIDE)
+        add_definitions(
+          -U_FORTIFY_SOURCE
+          -D_FORTIFY_SOURCE=2)
+      endif()
     endif()
   endif()
     CHECK_C_COMPILER_FLAG(-fstack-protector-strong HAS_STACK_PROTECT)
